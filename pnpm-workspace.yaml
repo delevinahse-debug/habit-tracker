@@ -1,0 +1,4 @@
+verifyDepsBeforeRun: false
+minimumReleaseAgeExclude:
+  - '@mantine/core@9.8.0'
+  - '@mantine/hooks@9.8.0'

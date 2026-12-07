@@ -1,0 +1,58 @@
+:root {
+  color-scheme: light;
+
+  --color-bg: #f3f5f6;
+  --color-surface: #ffffff;
+  --color-text: #141719;
+  --color-muted: #5f6b73;
+  --color-border: #e3e8eb;
+  --color-border-strong: #c9d2d7;
+  --color-control-border: #7c8991;
+  --color-primary: #141719;
+  --color-primary-hover: #000000;
+  --color-danger: #b3261e;
+  --color-danger-bg: #fdebea;
+  --color-success: #d9f0e3;
+  --color-notice: #e3edf5;
+
+  /* Ключи цветов привычек не меняются — меняются только значения.
+     soft — пастельная подложка, ink — тёмная обводка и галочка. */
+  --color-coral-soft: #f8dcc7;
+  --color-coral-ink: #8a4b2f;
+  --color-amber-soft: #f7e9a8;
+  --color-amber-ink: #6b5700;
+  --color-mint-soft: #cfebdd;
+  --color-mint-ink: #2e6a52;
+  --color-sky-soft: #d2e8f4;
+  --color-sky-ink: #2d5e79;
+  --color-lavender-soft: #e2dcf4;
+  --color-lavender-ink: #56437b;
+  --color-slate-soft: #dce5d8;
+  --color-slate-ink: #4b5b49;
+
+  --radius-sm: 8px;
+  --radius-md: 16px;
+  --radius-lg: 24px;
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+
+  --font-sans: 'Manrope Variable', Manrope, -apple-system, BlinkMacSystemFont, 'Segoe UI',
+    'Helvetica Neue', Arial, sans-serif;
+
+  --shadow-card: 0 1px 2px rgba(20, 23, 25, 0.06), 0 8px 24px rgba(20, 23, 25, 0.05);
+}
+
+/* Переопределения переменных Mantine под палитру Cool Pastel.
+   Селектор совпадает по специфичности с Mantine, иначе значения не применяются. */
+:root[data-mantine-color-scheme='light'] {
+  --mantine-color-text: #141719;
+  --mantine-color-dimmed: #5f6b73;
+  --mantine-color-default: #ffffff;
+  --mantine-color-default-border: #7c8991;
+  --mantine-color-placeholder: #5f6b73;
+}
