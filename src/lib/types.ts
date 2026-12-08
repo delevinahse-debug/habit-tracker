@@ -32,20 +32,38 @@ export const EMPTY_STATE: AppState = {
   completions: {},
 }
 
-/**
- * Профиль локального пользователя. Пароль хранится в открытом виде:
- * это учебная заглушка без сервера, а не защита данных.
- */
-export interface User {
+/** Параметры PBKDF2-хеша пароля. Соль и хеш хранятся в base64. */
+export interface PasswordRecord {
+  algorithm: 'PBKDF2-SHA256'
+  iterations: number
+  salt: string
+  hash: string
+}
+
+export interface UserProfile {
   id: string
   name: string
-  password: string
   createdAt: string
 }
 
+/** Профиль с защищённым паролем. */
+export interface User extends UserProfile {
+  passwordHash: PasswordRecord
+}
+
+/**
+ * Профиль старого формата с открытым паролем. Читается только для входа
+ * и сразу переписывается в `User` с хешем.
+ */
+export interface LegacyUser extends UserProfile {
+  password: string
+}
+
+export type StoredUser = User | LegacyUser
+
 export interface UsersRegistry {
   version: 1
-  users: User[]
+  users: StoredUser[]
 }
 
 export const EMPTY_USERS: UsersRegistry = {

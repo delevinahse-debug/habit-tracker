@@ -7,10 +7,10 @@ import HabitCard from './HabitCard'
 import { useHabits } from '../hooks/useHabits'
 import { formatHeaderDate } from '../lib/dates'
 import { bestStreak, currentStreak } from '../lib/streak'
-import type { Habit, User } from '../lib/types'
+import type { Habit, UserProfile } from '../lib/types'
 
 interface TodayScreenProps {
-  user: User
+  user: UserProfile
   onLogout: () => void
 }
 

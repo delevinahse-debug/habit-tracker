@@ -3,8 +3,17 @@ import TodayScreen from './components/TodayScreen'
 import { useSession } from './hooks/useSession'
 
 export default function App() {
-  const { user, error, legacyExists, registryCorrupted, login, register, logout, clearError } =
-    useSession()
+  const {
+    user,
+    error,
+    legacyExists,
+    registryCorrupted,
+    login,
+    register,
+    logout,
+    resetRegistry,
+    clearError,
+  } = useSession()
 
   if (user === null) {
     return (
@@ -14,6 +23,7 @@ export default function App() {
         registryCorrupted={registryCorrupted}
         onLogin={login}
         onRegister={register}
+        onResetRegistry={resetRegistry}
         onClearError={clearError}
       />
     )

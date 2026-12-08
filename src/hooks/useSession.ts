@@ -1,20 +1,26 @@
-import { useCallback, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { todayISO } from '../lib/dates'
+import { hashPassword } from '../lib/password'
+import type { PasswordRecord } from '../lib/types'
 import { adoptLegacyData, hasLegacyData } from '../lib/storage'
 import {
   clearCurrentUserId,
   createUserId,
   findUserByName,
+  isLegacyUser,
   loadCurrentUserId,
   loadUsers,
+  migrateLegacyUser,
+  resetCorruptedRegistry,
   saveCurrentUserId,
   saveUsers,
+  verifyUserPassword,
 } from '../lib/users'
-import type { User } from '../lib/types'
+import type { StoredUser, User, UserProfile } from '../lib/types'
 
 interface SessionState {
-  user: User | null
-  users: User[]
+  user: UserProfile | null
+  users: StoredUser[]
   registryCorrupted: boolean
 }
 
@@ -40,8 +46,8 @@ function initSession(): SessionState {
 
 export function useSession() {
   const [initial] = useState(initSession)
-  const [user, setUser] = useState<User | null>(initial.user)
-  const [users, setUsers] = useState<User[]>(initial.users)
+  const [user, setUser] = useState<UserProfile | null>(initial.user)
+  const [users, setUsers] = useState<StoredUser[]>(initial.users)
   const [registryCorrupted, setRegistryCorrupted] = useState(initial.registryCorrupted)
   const [legacyExists, setLegacyExists] = useState(hasLegacyData)
   const [error, setError] = useState<string | null>(null)
@@ -50,7 +56,7 @@ export function useSession() {
     setError(null)
   }, [])
 
-  const enter = useCallback((nextUser: User) => {
+  const enter = useCallback((nextUser: UserProfile) => {
     adoptLegacyData(nextUser.id)
     if (!saveCurrentUserId(nextUser.id)) {
       setError('Не удалось сохранить профиль в браузере.')
@@ -62,8 +68,45 @@ export function useSession() {
     setUser(nextUser)
   }, [])
 
+  // Если после обновления осталась активная сессия старого формата, переводим
+  // её пароль на хеш в фоне. Открытый пароль исчезнет только после успешной записи.
+  useEffect(() => {
+    if (user === null) return
+
+    const stored = users.find((candidate) => candidate.id === user.id)
+    if (stored === undefined || !isLegacyUser(stored)) return
+
+    let cancelled = false
+
+    void (async () => {
+      let migrated: User
+      try {
+        migrated = await migrateLegacyUser(stored)
+      } catch {
+        return
+      }
+      if (cancelled) return
+
+      const nextUsers = users.map((candidate) =>
+        candidate.id === stored.id ? migrated : candidate,
+      )
+      if (!saveUsers({ version: 1, users: nextUsers })) return
+
+      setUsers(nextUsers)
+      setUser(migrated)
+    })()
+
+    return () => {
+      cancelled = true
+    }
+  }, [user, users])
+
   const login = useCallback(
-    (name: string, password: string) => {
+    async (name: string, password: string) => {
+      if (registryCorrupted) {
+        setError('Сначала сбросьте повреждённый список профилей.')
+        return
+      }
       if (name.trim().length === 0) {
         setError('Введите имя.')
         return
@@ -78,18 +121,53 @@ export function useSession() {
         setError('Профиль не найден. Создайте новый.')
         return
       }
-      if (found.password !== password) {
+
+      let passwordMatches = false
+      try {
+        passwordMatches = await verifyUserPassword(found, password)
+      } catch {
+        setError('Не удалось проверить пароль в этом браузере.')
+        return
+      }
+      if (!passwordMatches) {
         setError('Неверный пароль.')
+        return
+      }
+
+      if (isLegacyUser(found)) {
+        let migrated: User
+        try {
+          migrated = await migrateLegacyUser(found)
+        } catch {
+          setError('Не удалось защитить пароль в этом браузере.')
+          return
+        }
+
+        const nextUsers = users.map((candidate) =>
+          candidate.id === found.id ? migrated : candidate,
+        )
+        if (!saveUsers({ version: 1, users: nextUsers })) {
+          setError('Не удалось сохранить профиль в браузере. Открытый пароль не удалён.')
+          return
+        }
+
+        setUsers(nextUsers)
+        enter(migrated)
         return
       }
 
       enter(found)
     },
-    [users, enter],
+    [users, registryCorrupted, enter],
   )
 
   const register = useCallback(
-    (name: string, password: string, passwordRepeat: string) => {
+    async (name: string, password: string, passwordRepeat: string) => {
+      if (registryCorrupted) {
+        setError('Сначала сбросьте повреждённый список профилей.')
+        return
+      }
+
       const trimmedName = name.trim()
 
       if (trimmedName.length === 0) {
@@ -113,11 +191,19 @@ export function useSession() {
         return
       }
 
+      let passwordHash: PasswordRecord
+      try {
+        passwordHash = await hashPassword(password)
+      } catch {
+        setError('Не удалось защитить пароль в этом браузере.')
+        return
+      }
+
       const nextUser: User = {
         id: createUserId(),
         name: trimmedName,
-        password,
         createdAt: todayISO(),
+        passwordHash,
       }
       const nextUsers = [...users, nextUser]
 
@@ -130,7 +216,7 @@ export function useSession() {
       setRegistryCorrupted(false)
       enter(nextUser)
     },
-    [users, enter],
+    [users, registryCorrupted, enter],
   )
 
   const logout = useCallback(() => {
@@ -138,6 +224,15 @@ export function useSession() {
     setError(null)
     setLegacyExists(hasLegacyData())
     setUser(null)
+  }, [])
+
+  const resetRegistry = useCallback((): boolean => {
+    if (!resetCorruptedRegistry()) return false
+
+    setUsers([])
+    setRegistryCorrupted(false)
+    setError(null)
+    return true
   }, [])
 
   return useMemo(
@@ -149,8 +244,19 @@ export function useSession() {
       login,
       register,
       logout,
+      resetRegistry,
       clearError,
     }),
-    [user, error, legacyExists, registryCorrupted, login, register, logout, clearError],
+    [
+      user,
+      error,
+      legacyExists,
+      registryCorrupted,
+      login,
+      register,
+      logout,
+      resetRegistry,
+      clearError,
+    ],
   )
 }
