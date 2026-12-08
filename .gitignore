@@ -40,3 +40,7 @@ reference*
 # Скриншоты с именем профиля не входят в публичную версию
 docs/screens/2[1-9]-*.png
 docs/screens/3[0-6]-*.png
+
+# Playwright
+playwright-report
+test-results
