@@ -37,6 +37,8 @@ pnpm dev
 | `pnpm build` | Проверка типов (`tsc -b`) и продакшен-сборка в `dist/` |
 | `pnpm preview` | Просмотр продакшен-сборки |
 | `pnpm lint` | oxlint |
+| `pnpm test` | Unit-тесты (Vitest) |
+| `pnpm test:watch` | Тесты в режиме наблюдения |
 
 ## Стек
 

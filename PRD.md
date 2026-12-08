@@ -118,7 +118,7 @@
 - напоминания и уведомления;
 - экспорт и импорт данных;
 - тёмная тема, настройки, полировка внешнего вида и анимации;
-- тесты, CI, деплой, PWA, английский язык.
+- CI, деплой, PWA, английский язык.
 
 ---
 
@@ -179,7 +179,7 @@
 | Даты | `date-fns` (`differenceInCalendarDays`, `format` с локалью `ru`) | Корректный расчёт календарных дней |
 | Стили | CSS-токены проекта + стили Mantine | Визуал дорабатывается отдельно |
 | Хранение | `localStorage` через `lib/storage.ts` и `lib/users.ts` | По требованию; ключ содержит `userId` |
-| Тесты | Не пишем | По договорённости на этом этапе |
+| Тесты | Vitest 5, unit-тесты | Первая порция: серия, даты, склонения, поиск профиля |
 | Пакеты | pnpm, Node 26 | Окружение проверено |
 
 ```
@@ -193,13 +193,13 @@ src/
   styles/      tokens.css, app.css
 ```
 
-**Окружение.** Node.js и pnpm не в `PATH`, команды запускаются с явным добавлением пути:
+**Окружение.** Node.js 26 и pnpm 11 установлены локально и доступны в `PATH`:
 
 ```bash
-export PATH="/tmp/node-official/bin:$PATH"
-export DSH_PNPM="$HOME/.dsh/dsh-runtimes/dsh-primary-runtime/dependencies/pnpm/bin/pnpm.mjs"
-node "$DSH_PNPM" install
-node "$DSH_PNPM" dev
+node -v
+pnpm -v
+pnpm install --frozen-lockfile
+pnpm dev
 ```
 
 ---
